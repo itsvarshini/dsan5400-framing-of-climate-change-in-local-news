@@ -9,6 +9,7 @@ description = "How the language of climate change in US local news has evolved o
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "gdown",
     "pandas",
     "pyarrow",
     "pyyaml",
@@ -24,3 +25,6 @@ where = ["src"]
 
 [tool.ruff]
 line-length = 88
+
+[project.scripts]
+climate-discourse = "climate_discourse.cli:main"
