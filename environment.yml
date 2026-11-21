@@ -1,0 +1,15 @@
+name: climate-discourse
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas
+  - pyarrow
+  - pyyaml
+  - tqdm
+  - trafilatura
+  - pytest
+  - ruff
+  - pip
+  - pip:
+      - -e .
