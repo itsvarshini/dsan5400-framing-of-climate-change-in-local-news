@@ -1,0 +1,34 @@
+zip_path: data/raw/3DLNews2.zip
+output_dir: data/processed
+media_folder: 1-Newspaper
+keywords:
+  - climate change
+  - global warming
+  - greenhouse effect
+  - greenhouse gas
+  - carbon emissions
+  - climate crisis
+  - climate emergency
+min_keyword_mentions: 2
+min_words: 150
+fingerprint_chars: 300
+era_cap: 1500
+seed: 5400
+states: null
+drive_file_id: null
+eras:
+  - name: early
+    start: 1995
+    end: 2008
+  - name: copenhagen
+    start: 2009
+    end: 2014
+  - name: paris
+    start: 2015
+    end: 2018
+  - name: emergency
+    start: 2019
+    end: 2021
+  - name: recent
+    start: 2022
+    end: 2024
