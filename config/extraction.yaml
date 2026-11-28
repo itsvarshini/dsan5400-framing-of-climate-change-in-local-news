@@ -1,18 +1,56 @@
 zip_path: data/raw/3DLNews2.zip
 output_dir: data/processed
 media_folder: 1-Newspaper
-keywords:
+keywords: # taken from: https://19january2017snapshot.epa.gov/climatechange/glossary-climate-change-terms_.html
+  - carbon emissions
+  - clean tech
+  - climate
   - climate change
+  - climate crisis
+  - climate emergency
+  - deforestation
+  - drought
+  - el nino
+  - emission
+  - farming
+  - flood
+  - fossil fuel
+  - glacier
   - global warming
   - greenhouse effect
   - greenhouse gas
-  - carbon emissions
-  - climate crisis
-  - climate emergency
+  - heat
+  - heatwave
+  - heat wave
+  - hurricane
+  - ipcc
+  - landfill
+  - methane
+  - migration
+  - natural gas
+  - net zero
+  - nitrogen
+  - paris agreement
+  - pollution
+  - radiation
+  - recycling
+  - renewable
+  - solar power
+  - sea level
+  - snowpack
+  - soil
+  - subsoil
+  - tornado
+  - toxic
+  - temperature
+  - wastewater
+  - weather
+  - wind
+  - wildfire
 min_keyword_mentions: 2
 min_words: 150
 fingerprint_chars: 300
-era_cap: 1500
+era_cap: 5000
 seed: 5400
 states: null
 drive_file_id: "1C4MzZEMraxZ40wq5L67aPG5iACBBJaa_"
