@@ -30,6 +30,7 @@ ARTICLE_COLUMNS = [
     "source",
     "title",
     "text",
+    "location",
     "keyword_mentions",
     "date_imputed",
 ]
@@ -208,11 +209,14 @@ class ClimateArticleExtractor:
             return self._reject("bad_response")
         if record.get("is_news_article") is False:
             return self._reject("not_news")
+        if file_year < 2006:
+            return self._reject("wrong_year")
         status = date_status(record.get("publication_date"), file_year)
         if status == "mismatch":
             return self._reject("wrong_year")
         title = record.get("title") or ""
         content = record.get("content") or ""
+        location = record.get("location") or ""
         body_mentions = count_keyword_mentions(content, self.config.keywords)
         title_mentions = count_keyword_mentions(title, self.config.keywords)
         if title_mentions == 0 and body_mentions < self.config.min_keyword_mentions:
@@ -240,6 +244,7 @@ class ClimateArticleExtractor:
             "source": record.get("source"),
             "title": title,
             "text": content,
+            "location": location,
             "keyword_mentions": body_mentions + title_mentions,
             "date_imputed": status == "missing",
         }

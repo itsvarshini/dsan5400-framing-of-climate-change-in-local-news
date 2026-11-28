@@ -1,7 +1,9 @@
+# Declare build-backend used and dependencies needed to build project
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
+# Project's metadata, dependencies, name, etc. 
 [project]
 name = "climate-discourse"
 version = "0.1.0"
@@ -15,6 +17,14 @@ dependencies = [
     "pyyaml",
     "tqdm",
     "trafilatura",
+    "transformers",
+    "torch",
+    "datasets",
+]
+authors = [
+    {name = "Naufal Kamran Alavi"},
+    {name = "Bader Alhodithi"},
+    {name = "Varshini Chellapilla"}
 ]
 
 [project.optional-dependencies]
@@ -28,3 +38,5 @@ line-length = 88
 
 [project.scripts]
 climate-discourse = "climate_discourse.cli:main"
+preprocessing = "preprocessing.cli:main"
+sentiment-analysis = "sentiment_analysis.cli:main"
