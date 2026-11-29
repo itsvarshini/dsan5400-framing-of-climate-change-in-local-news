@@ -20,6 +20,8 @@ dependencies = [
     "transformers",
     "torch",
     "datasets",
+    "matplotlib",
+    "numpy",
 ]
 authors = [
     {name = "Naufal Kamran Alavi"},
