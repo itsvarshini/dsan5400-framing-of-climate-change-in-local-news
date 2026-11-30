@@ -1,0 +1,153 @@
+input: data/cleaned/climate_articles_climatebert.parquet
+output: outputs/actors
+eras: [early, copenhagen, paris, emergency, recent]
+min_year_articles: 50
+categories:
+  scientists:
+    - scientist
+    - scientists
+    - researcher
+    - researchers
+    - climatologist
+    - climatologists
+    - climate scientist
+    - climate scientists
+    - ecologist
+    - ecologists
+    - hydrologist
+    - hydrologists
+    - geologist
+    - geologists
+    - oceanographer
+    - oceanographers
+    - glaciologist
+    - glaciologists
+    - professor
+    - professors
+    - peer reviewed
+    - NOAA
+    - NASA
+    - IPCC
+    - National Academy of Sciences
+    - USGS
+    - Geological Survey
+    - research center
+    - laboratory
+  government:
+    - mayor
+    - governor
+    - county commissioner
+    - commissioners
+    - city council
+    - council member
+    - councilman
+    - councilwoman
+    - legislator
+    - legislators
+    - lawmaker
+    - lawmakers
+    - legislature
+    - senator
+    - congressman
+    - congresswoman
+    - Congress
+    - state officials
+    - city officials
+    - county officials
+    - federal officials
+    - EPA
+    - Environmental Protection Agency
+    - FEMA
+    - Department of Energy
+    - Department of the Interior
+    - Forest Service
+    - Bureau of Land Management
+    - Army Corps of Engineers
+    - public utility commission
+  partisan:
+    - Republican
+    - Republicans
+    - Democrat
+    - Democrats
+    - Democratic Party
+    - GOP
+  activists:
+    - activist
+    - activists
+    - environmentalist
+    - environmentalists
+    - environmental group
+    - environmental groups
+    - advocacy group
+    - advocacy groups
+    - advocates
+    - protesters
+    - demonstrators
+    - Sierra Club
+    - Greenpeace
+    - Sunrise Movement
+    - Extinction Rebellion
+    - 350.org
+    - Nature Conservancy
+    - Audubon Society
+    - Earthjustice
+    - Natural Resources Defense Council
+    - Environmental Defense Fund
+    - "Citizens' Climate Lobby"
+    - Union of Concerned Scientists
+  business:
+    - company
+    - companies
+    - corporation
+    - corporations
+    - industry
+    - utility
+    - utilities
+    - CEO
+    - executive
+    - executives
+    - developer
+    - developers
+    - investors
+    - shareholders
+    - chamber of commerce
+    - oil company
+    - oil companies
+    - coal company
+    - ExxonMobil
+    - Exxon
+    - Chevron
+    - Duke Energy
+    - Dominion Energy
+    - PG&E
+    - Xcel Energy
+  residents:
+    - resident
+    - residents
+    - homeowner
+    - homeowners
+    - farmer
+    - farmers
+    - rancher
+    - ranchers
+    - neighbor
+    - neighbors
+    - citizen
+    - citizens
+    - taxpayers
+    - landowners
+    - locals
+  forecasters:
+    - National Weather Service
+    - weather service
+    - meteorologist
+    - meteorologists
+    - forecaster
+    - forecasters
+  international:
+    - United Nations
+    - U.N.
+    - World Bank
+    - World Meteorological Organization
+    - European Union
+    - World Health Organization
