@@ -11,6 +11,9 @@ dependencies:
   - trafilatura
   - pytest
   - ruff
+  - matplotlib
+  - numpy
+  - scikit-learn
   - pip
   - pip:
       - -e .

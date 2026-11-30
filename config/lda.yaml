@@ -1,0 +1,17 @@
+input: data/cleaned/climate_articles_full_cleaned.parquet
+output: outputs/lda
+random_state: 5400
+test_size: 0.20
+model:
+  n_topics: 8
+  top_words: 12
+  max_iter: 25
+  learning_method: batch
+  n_jobs: 1
+vectorizer:
+  min_df: 10
+  max_df: 0.75
+  max_features: 15000
+  ngram_range: [1, 2]
+remove_climate_labels: true
+topic_labels: {}

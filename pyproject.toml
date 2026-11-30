@@ -20,6 +20,9 @@ dependencies = [
     "transformers",
     "torch",
     "datasets",
+    "matplotlib",
+    "numpy",
+    "scikit-learn",
 ]
 authors = [
     {name = "Naufal Kamran Alavi"},
@@ -40,3 +43,5 @@ line-length = 88
 climate-discourse = "climate_discourse.cli:main"
 preprocessing = "preprocessing.cli:main"
 sentiment-analysis = "sentiment_analysis.cli:main"
+baseline = "baseline.cli:main"
+lda = "topic_modeling.cli:main"
