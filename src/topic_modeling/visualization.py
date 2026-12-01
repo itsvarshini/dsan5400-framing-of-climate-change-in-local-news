@@ -36,7 +36,7 @@ def prevalence_matrix(prevalence, summary, group="era"):
     return prevalence.set_index(group).reindex(order)[ids].T
 
 
-def plot_topic_heatmap(prevalence, summary, output_dir, group="era"):
+def plot_topic_heatmap(prevalence, summary, output_dir, group="era", model_name="LDA"):
     table = prevalence_matrix(prevalence, summary, group)
     _, labels = _topics(summary)
     values = table.to_numpy(dtype=float)
@@ -58,12 +58,12 @@ def plot_topic_heatmap(prevalence, summary, output_dir, group="era"):
                 ax.text(col, row, text, ha="center", va="center", color=color)
     else:
         ax.set_xticks(range(len(table.columns)), table.columns, rotation=90)
-    ax.set_title(f"Average LDA topic weights by {group}")
+        ax.set_title(f"Average {model_name} topic weights by {group}")
     fig.colorbar(image, ax=ax, label="Average topic weight (%)")
     return _save(fig, output_dir, f"topic_prevalence_by_{group}_heatmap.png")
 
 
-def plot_topic_trends(prevalence, summary, output_dir, group="year"):
+def plot_topic_trends(prevalence, summary, output_dir, group="year", model_name="LDA"):
     table = prevalence_matrix(prevalence, summary, group)
     _, labels = _topics(summary)
     x = np.arange(len(table.columns)) if group == "era" else np.asarray(table.columns)
@@ -77,13 +77,13 @@ def plot_topic_trends(prevalence, summary, output_dir, group="year"):
     ax.set_ylim(0, 100)
     ax.set_ylabel("Average topic weight (%)")
     ax.set_xlabel(group.capitalize())
-    ax.set_title(f"LDA topic trends by {group}")
+    ax.set_title(f"{model_name} topic trends by {group}")
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))
     ax.grid(axis="y", alpha=.25)
     return _save(fig, output_dir, f"topic_trends_by_{group}.png")
 
 
-def plot_topic_coherence(summary, output_dir):
+def plot_topic_coherence(summary, output_dir, model_name="LDA"):
     _, labels = _topics(summary)
     scores = summary["heldout_npmi"].to_numpy(dtype=float)
     fig, ax = plt.subplots(figsize=(8, max(4, len(labels) * .5)))
@@ -97,17 +97,17 @@ def plot_topic_coherence(summary, output_dir):
     ax.axvline(0, color="gray", linewidth=.8)
     ax.set_xlim(-1, 1)
     ax.set_xlabel("Held-out NPMI")
-    ax.set_title("LDA topic coherence")
+    ax.set_title(f"{model_name} topic coherence")
     return _save(fig, output_dir, "topic_coherence.png")
 
 
-def generate_visualizations(results, output_dir):
+def generate_visualizations(results, output_dir, model_name="LDA"):
     #consume the tables produced by topic_modeling.analysis.run_analysis
     summary = results["topic_summary"]
     paths = []
     for group in ("era", "year"):
         table = results[f"topic_prevalence_by_{group}"]
-        paths.append(plot_topic_heatmap(table, summary, output_dir, group))
-        paths.append(plot_topic_trends(table, summary, output_dir, group))
-    paths.append(plot_topic_coherence(summary, output_dir))
+        paths.append(plot_topic_heatmap(table, summary, output_dir, group, model_name))
+        paths.append(plot_topic_trends(table, summary, output_dir, group, model_name))
+    paths.append(plot_topic_coherence(summary, output_dir, model_name))
     return paths

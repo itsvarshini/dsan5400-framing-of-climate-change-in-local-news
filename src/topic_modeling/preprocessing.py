@@ -5,10 +5,42 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import yaml
-from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.model_selection import train_test_split
 
 ERAS = ["early", "copenhagen", "paris", "emergency", "recent"]
+VECTORIZERS = {"count": CountVectorizer, "tfidf": TfidfVectorizer}
+PRINTABLE = "".join(chr(code) for code in range(33, 127))
+ROT47 = str.maketrans(PRINTABLE, PRINTABLE[47:] + PRINTABLE[:47])
+HTML_TAG = re.compile(r"<[^>]+>")
+SCRAMBLED_MARKER = "kAm"
+
+
+def unscramble_line(line):
+    """Decode one ROT47-scrambled line and strip its HTML tags.
+
+    Args:
+        line (str): A line of text scrambled with ROT47.
+
+    Returns:
+        str: The readable line without HTML markup.
+    """
+    return HTML_TAG.sub(" ", line.translate(ROT47)).strip()
+
+
+def decode_scrambled(text):
+    """Recover paywalled paragraphs that a news platform hid with ROT47.
+
+    Args:
+        text (str): Article text that may contain scrambled lines.
+
+    Returns:
+        str: The text with every scrambled line decoded.
+    """
+    lines = text.split("\n")
+    decoded = [unscramble_line(line) if SCRAMBLED_MARKER in line else line for line in lines]
+    return "\n".join(decoded)
+
 CLIMATE_LABELS = re.compile(
     r"\b(?:climate[\s\-‐‑–—]+(?:change|crisis|emergency)"
     r"|global[\s\-‐‑–—]+warming)\b", flags=re.IGNORECASE
@@ -45,9 +77,9 @@ def prepare_articles(articles, config):
             raise ValueError("Use the shared climate-relevant dataset; invalid or low relevance scores")
     articles = articles.copy().reset_index(drop=True)
     #remove only the four phrases from the original notebook, for LDA only (why did this bug? fixed i think)
-    articles["model_text"] = articles["text"]
+    articles["model_text"] = articles["text"].map(decode_scrambled)
     if config.get("remove_climate_labels", True):
-        articles["model_text"] = articles["text"].str.replace(CLIMATE_LABELS, " ", regex=True)
+        articles["model_text"] = articles["model_text"].str.replace(CLIMATE_LABELS, " ", regex=True)
     return articles
 
 
@@ -61,7 +93,10 @@ def vectorize_articles(articles, config):
         raise ValueError("Each observed era must appear in both splits; adjust test size")
     settings = dict(config["vectorizer"])
     settings["ngram_range"] = tuple(settings["ngram_range"])
-    vectorizer = CountVectorizer(
+    kind = config.get("vectorizer_type", "count")
+    if kind not in VECTORIZERS:
+        raise ValueError(f"Unknown vectorizer_type: {kind}")
+    vectorizer = VECTORIZERS[kind](
         lowercase=True, stop_words="english", token_pattern=r"(?u)\b[a-zA-Z]{2,}\b",
         **settings
     )
