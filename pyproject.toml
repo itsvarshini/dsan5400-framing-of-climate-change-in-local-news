@@ -3,7 +3,7 @@
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
-# Project's metadata, dependencies, name, etc. 
+# Project's metadata, dependencies, name, etc.
 [project]
 name = "climate-discourse"
 version = "0.1.0"
@@ -11,18 +11,26 @@ description = "How the language of climate change in US local news has evolved o
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    # data pipeline
     "gdown",
     "pandas",
     "pyarrow",
     "pyyaml",
     "tqdm",
     "trafilatura",
+    "beautifulsoup4",
+    "numpy",
+    # models
+    "scikit-learn",
     "transformers",
     "torch",
-    "datasets",
-    "matplotlib",
+    "vaderSentiment",
+    # visualization
     "numpy",
-    "scikit-learn",
+    "matplotlib",
+    "seaborn",
+    "plotly",
+    "kaleido", 
 ]
 authors = [
     {name = "Naufal Kamran Alavi"},
