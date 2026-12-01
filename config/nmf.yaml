@@ -14,4 +14,12 @@ vectorizer:
   max_features: 15000
   ngram_range: [1, 2]
 remove_climate_labels: true
-topic_labels: {}
+topic_labels:
+  Topic 1: Community and schools
+  Topic 2: Storms and flooding
+  Topic 3: Water and drought
+  Topic 4: Renewable energy
+  Topic 5: Fossil fuels and emissions
+  Topic 6: Winter weather
+  Topic 7: Wildfires
+  Topic 8: Waste and city projects
