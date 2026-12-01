@@ -6,19 +6,7 @@ from collections.abc import Sequence
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pyarrow.compute as pc
-# from transformers import AutoModelForSequenceClassification, AutoTokenizer, pipeline
-# from transformers.pipelines.pt_utils import KeyDataset
-# from datasets import Dataset
 from tqdm.auto import tqdm
-
-# import ast
-# import string
-# import re
-# from collections.abc import Sequence
-# from bs4 import BeautifulSoup, Comment
-# from nltk.corpus import stopwords 
-# from collections import Counter
-# import pandas as pd
 
 
 # ----------------- Configuration Defaults -----------------
@@ -161,73 +149,3 @@ class ClimateDetector:
             probs[i] = out["score"] if out["label"] == "yes" else 1.0 - out["score"]
  
         return dataset.append_column(LABEL_COL, pa.array(labels)).append_column(PROB_COL, pa.array(probs))
-
-
-# # ----------------- Text Cleaning -----------------
-#     # # Unpack "location" column
-#     def unpack_location(dataset: , ):
-#         """
-        
-#         Args:
-#             dataset: 
-
-#         Returns:
-
-#         """
-#         df = to_pandas(dataset)
-#         loc = pd.json_normalize(df["location"].map(ast.literal_eval))
-
-
-#     # # Clean "text" column
-#     # def clean_text():
-#     #     """
-        
-#     #     Args:
-        
-#     #     Returns:
-
-#     #     """
-
-
-
-
-# def write_output():
-#     """Write dataset to output path on disk.
-
-#     Args:
-
-#     Returns:
-#     """
-
-
-
-# # ----------------- Argument Parser Setup -----------------
-# def build_parser() -> argparse.ArgumentParser:
-#     """Build reusable Parser with CLI entrypoints"""
-
-#     parser = argparse.ArgumentParser(prog = 'Text Cleaning & Preprocessing', description = 'Prepare extracted data, via data cleaning and text preprocessing, for topic modeling and sentiment analysis')
-#     parser.add_argument('--input', type = str, default = DEFAULT_INPUT_FILE_PATH, help = 'Input file path for extracted data')
-#     parser.add_argument('--detection_model_name', type = str, default = DEFAULT_MODEL, help = 'HuggingFace model to use for detecting relevancy of given text to climate change topics')
-#     parser.add_argument('--detection_input_col', type = str, default = DEFAULT_INPUT_TEXT_COL, help = 'Column from initial dataset with text data to use for climate detection model')
-#     parser.add_argument("--batch-size", type = int, default = 32)
-#     parser.add_argument('--output', default = 'data/cleaned/climate_articles_full_cleaned.parquet', help = 'Output file path for cleaned and preprocessed data')
-
-
-
-# # ---------------- Main Execution Function ----------------
-# def main() -> None:
-#     args = build_parser().parse_args()
-#     logging.basicConfig(level = logging.INFO)
-#     logging.info("Starting text cleaning and preprocessing...")
-
-#     table = read_extracted_text(args.input())
-#     detected = climate_detector(table, args.detection_model_name, args.detection_input_col, args.batch_size)
-
-#     # Write as Parquet file
-#     pq.write_table(detected, args.output)
-
-#     logging.info(f"Successfully wrote {detected.num_rows} to {args.output}")
-
-
-# if __name__ == "__main__":
-#     main()
