@@ -15,7 +15,7 @@ Everything runs from the command line and every setting lives in a YAML file in 
 
 ![how the package fits together](docs/architecture.png)
 
-Data moves from top to bottom. The climate_discourse package pulls articles out of the raw archive. ADD HERE (the ClimateBERT filtering step) After that every analysis package reads the filtered dataset. That's topic_modeling with the shared preprocessing plus LDA and NMF, then actors and baseline and sentiment_analysis. Each one writes its tables and charts into the outputs folder. If you want to edit the diagram the source file is docs/architecture.drawio.
+ADD HERE 
 
 ## Getting set up
 
