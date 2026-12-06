@@ -1,10 +1,10 @@
 """Command-line interface for the climate sentiment analysis."""
- 
+
 # ------------------------ Imports ------------------------
 import argparse
 import logging
 from pathlib import Path
- 
+
 from sentiment_analysis.analysis import (
     SENTIMENT_LABEL_COL,
     SENTIMENT_SCORE_COL,
@@ -16,119 +16,122 @@ from sentiment_analysis.analysis import (
     write_results,
 )
 from sentiment_analysis.cleaning import clean_dataframe, to_dataframe, write_output
- 
+
 # ---------------- Configuration Defaults ------------------
 logger = logging.getLogger(__name__)
 DEFAULT_INPUT_PATH = Path("data/cleaned/climate_articles_full_cleaned.parquet")
 DEFAULT_CLEANED_PATH = Path("data/cleaned/climate_articles_full_cleaned_2.parquet")
 DEFAULT_ANALYSIS_OUTPUT_PATH = Path("data/analyzed/climate_articles_sentiment_analysis.parquet")
 DEFAULT_FIGURES_DIR = Path("data/results/figures")
- 
-# Columns each model's plots need (written by the analysis step)
-REQUIRED_COLS = {
-    "ClimateBERT": [SENTIMENT_LABEL_COL, SENTIMENT_SCORE_COL],
-    "VADER": [f"vader_{key}" for key in VADER_KEYS],
-}
+REQUIRED_COLS = {"ClimateBERT": [SENTIMENT_LABEL_COL, SENTIMENT_SCORE_COL], "VADER": [f"vader_{key}" for key in VADER_KEYS]}
 MODEL_CHOICES = {"bert": ["ClimateBERT"], "vader": ["VADER"], "both": ["ClimateBERT", "VADER"]}
- 
- 
+
+
 # ----------------- Subcommand Functions ------------------
 def run_text_cleaning(args: argparse.Namespace) -> None:
     """Load the climate-detected dataset and clean its article body text column.
- 
+
     Args:
         args: CLI arguments via ArgumentParser
     """
 
     if not args.input.exists():
         raise SystemExit(f"Input file not found: {args.input}\nRun extraction and the preprocessing (climate detection) step first.")
- 
+
     df = to_dataframe(args.input)
- 
+
     if args.text_col not in df.columns:
         raise SystemExit(f"Column '{args.text_col}' not in {args.input}. Available columns: {list(df.columns)}")
- 
+
     logger.info("Cleaning %s rows from %s", f"{len(df):,}", args.input)
 
     df = clean_dataframe(df, args.text_col, aggr = args.aggr)
- 
+
     write_output(df, args.output)
 
     logger.info("Wrote %s rows to %s", f"{len(df):,}", args.output)
- 
- 
+
+
 def run_sentiment_analysis(args: argparse.Namespace) -> None:
     """Score the cleaned articles with ClimateBERT and/or VADER and write the results.
- 
+
     Args:
         args: CLI arguments via ArgumentParser
     """
 
     if not args.input.exists():
         raise SystemExit(f"Input file not found: {args.input}\nRun the clean step first.")
- 
+
     table = read_cleaned_text(args.input)
- 
+
     if args.text_col not in table.column_names:
         raise SystemExit(f"Column '{args.text_col}' not in {args.input}. Available columns: {table.column_names}")
- 
+
     logger.info("Conducting sentiment analysis on %s rows...", f"{table.num_rows:,}")
- 
+
     if args.model in ("bert", "both"):
         bert = ClimateSentimentBERT(device = args.device, batch_size = args.batch_size)
         table = bert.climate_sentiment_bert(table, args.text_col)
- 
+
     if args.model in ("vader", "both"):
         vader = ClimateSentimentVADER()
         table = vader.climate_sentiment_vader(table, args.text_col)
- 
+
     write_results(table, args.output)
 
     logger.info("Wrote %s rows to %s", f"{table.num_rows:,}", args.output)
- 
- 
+
+
 def run_visualization(args: argparse.Namespace) -> None:
-    """Make score-distribution plots (and optionally state maps) from the analyzed dataset.
- 
+    """Make plots from the analyzed dataset.
+
     Args:
         args: CLI arguments via ArgumentParser
     """
 
     if not args.input.exists():
         raise SystemExit(f"Input file not found: {args.input}\nRun the analysis step first.")
- 
-    # Importing matplotlib.pyplot here as its a heavy import
+
+    # Importing matplotlib here as it's a heavy import. "Agg" draws to files without needing a display.
     import matplotlib
     matplotlib.use("Agg")
 
-    from sentiment_analysis.viz import plot_score_distribution, plot_sentiment_map, save_figure, save_html
- 
+    from sentiment_analysis.viz import (
+        PUB_DATE_COL, plot_score_distribution, plot_sentiment_map, plot_trended_viz, save_figure, save_plotly,
+    )
+
     df = to_dataframe(args.input)
     made = 0
- 
+
     for model_name in MODEL_CHOICES[args.model]:
         missing = [c for c in REQUIRED_COLS[model_name] if c not in df.columns]
         if missing:
             logger.warning("Skipping %s: columns %s not found in %s", model_name, missing, args.input)
             continue
- 
+
         stem = model_name.lower()
         fig = plot_score_distribution(df, model_name)
         logger.info("Wrote %s", save_figure(fig, args.output_dir, f"{stem}_score_distribution.png"))
         made += 1
- 
+
+        if PUB_DATE_COL in df.columns:
+            fig = plot_trended_viz(df, model_name, args.date_freq)
+            logger.info("Wrote %s", save_figure(fig, args.output_dir, f"{stem}_trend_by_{args.date_freq.lower()}.png"))
+        else:
+            logger.warning("Skipping %s trend over time: '%s' column not found", model_name, PUB_DATE_COL)
+
         if args.maps:
             for key, map_fig in plot_sentiment_map(df, model_name).items():
-                logger.info("Wrote %s", save_html(map_fig, args.output_dir, f"{stem}_map_{key}.html"))
- 
+                logger.info("Wrote %s", save_plotly(map_fig, args.output_dir, f"{stem}_map_{key}", args.map_format))
+
     if made == 0:
         raise SystemExit("No figures made. Run the analysis step with the matching --model first.")
- 
- 
+
+
 # ----------------- Argument Parser Setup -----------------
 def build_parser() -> argparse.ArgumentParser:
     """Build reusable Parser with CLI entrypoints"""
- 
+
     parser = argparse.ArgumentParser(prog = "sentiment-analysis", description = "Clean extracted data and conduct sentiment analysis.")
     sub = parser.add_subparsers(dest = "command", required = True)
 
@@ -151,24 +154,24 @@ def build_parser() -> argparse.ArgumentParser:
     analysis.set_defaults(func = run_sentiment_analysis)
 
     # Visualization
-    viz = sub.add_parser("viz", help = "Plot sentiment score distributions and maps")
+    viz = sub.add_parser("viz", help = "Plot sentiment score distributions, trends over time, and maps")
     viz.add_argument("--input", type = Path, default = DEFAULT_ANALYSIS_OUTPUT_PATH, help = "Analyzed Parquet file")
     viz.add_argument("--output-dir", type = Path, default = DEFAULT_FIGURES_DIR, help = "Folder to write figures to")
     viz.add_argument("--model", choices = list(MODEL_CHOICES), default = "both", help = "Which model's scores to plot")
-    viz.add_argument("--maps", action = "store_true", help = "Also write interactive state maps (needs a 'state' column)")
-    viz.add_argument("--map-format", choices = ["png", "html"], default = "png", help = "Map file type: png (needs kaleido + Chrome) or interactive html")
+    viz.add_argument("--maps", action = "store_true", help = "Also write state maps (needs a 'state' column of two-letter codes)")
+    viz.add_argument("--map-format", choices = ["html", "png"], default = "html", help = "Map file type: html (interactive, opens in a browser) or png (needs kaleido + Chrome)")
+    viz.add_argument("--date-freq", choices = ["M", "Q", "Y"], default = "Y", help = "Choose a time interval for the trend over time plots: month, quarter, or year")
     viz.set_defaults(func = run_visualization)
- 
+
     return parser
- 
- 
+
+
 # ---------------- Main Execution Function ----------------
 def main() -> None:
     args = build_parser().parse_args()
     logging.basicConfig(level = logging.INFO, format = "%(levelname)s: %(message)s")
     args.func(args)
- 
- 
+
+
 if __name__ == "__main__":
     main()
- 

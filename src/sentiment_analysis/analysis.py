@@ -3,7 +3,7 @@
 # ------------------------ Imports ------------------------
 import logging
 from pathlib import Path
-
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 from tqdm.auto import tqdm
@@ -18,6 +18,9 @@ DEFAULT_CLEANED_PATH = Path("data/cleaned/climate_articles_full_cleaned_2.parque
 SENTIMENT_LABEL_COL = "climate_sentiment_label"
 SENTIMENT_SCORE_COL = "climate_sentiment_score"
 VADER_KEYS = ("neg", "neu", "pos", "compound")
+VADER_MAJORITY_COLS = {"proportion": "vader_majority_sentiment_proportion", "compound": "vader_majority_sentiment_compound"}
+VADER_POS_CUTOFF = 0.05 # Based on VADER library notes
+VADER_NEG_CUTOFF = -0.05 # Based on VADER library notes
 
 logger = logging.getLogger(__name__)
 
@@ -111,12 +114,28 @@ class ClimateSentimentBERT:
             labels[i] = out["label"]
             scores[i] = out["score"]
 
-        return (dataset
-                .append_column(SENTIMENT_LABEL_COL, pa.array(labels, type = pa.string()))
-                .append_column(SENTIMENT_SCORE_COL, pa.array(scores, type = pa.float64())))
+        return (dataset.append_column(SENTIMENT_LABEL_COL, pa.array(labels, type = pa.string())).append_column(SENTIMENT_SCORE_COL, pa.array(scores, type = pa.float64())))
 
 
 ### SECTION 2: Sentiment via VADER
+def _sentiment_by_proportion(neg, neu, pos) -> np.ndarray:
+    """Using Vader pos, neg, neu scores to identify the largest score as the """
+
+    scores = np.column_stack([neu, pos, neg])
+    names = np.array(["neu", "pos", "neg"], dtype = object)
+    labels = names[np.argmax(np.nan_to_num(scores), axis = 1)]
+
+    return np.where(~np.isnan(scores).any(axis = 1), labels, None)
+
+
+def _sentiment_by_compound(compound) -> np.ndarray:
+    """Using VADER compound score to classify majority sentiment."""
+
+    labels = np.where(compound >= VADER_POS_CUTOFF, "pos", np.where(compound <= VADER_NEG_CUTOFF, "neg"), "neu").astype(object)
+
+    return np.where(~np.isnan(compound), labels, None)
+
+
 class ClimateSentimentVADER:
     """Score every article with the VADER lexicon-based sentiment analyzer.
 
@@ -139,8 +158,7 @@ class ClimateSentimentVADER:
             input_col (str): Column of cleaned text to score
 
         Returns:
-            Input table with vader_neg, vader_neu, vader_pos, and vader_compound columns appended.
-            Null/empty texts get null scores.
+            Input table with appended columns: vader_neg, vader_neu, vader_pos, vader_compound, vader_majority_sentiment_proportion, vader_majority_sentiment_compound
         """
 
         texts = dataset[input_col].to_pylist()
@@ -157,5 +175,14 @@ class ClimateSentimentVADER:
 
         for key in VADER_KEYS:
             dataset = dataset.append_column(f"vader_{key}", pa.array(scores[key], type = pa.float64()))
-            
+
+        sent_arrays = {key: np.array(scores[key], dtype = float) for key in VADER_KEYS}
+        majority_sent = {
+            VADER_MAJORITY_COLS["proportion"]: _sentiment_by_proportion(sent_arrays["neg"], sent_arrays["neu"], sent_arrays["pos"]),
+            VADER_MAJORITY_COLS["compound"]: _sentiment_by_compound(sent_arrays["compound"]),
+        }
+
+        for col, labels in majority_sent.items():
+            dataset = dataset.append_column(col, pa.array(labels, type = pa.string()))
+
         return dataset
