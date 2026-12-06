@@ -22,8 +22,6 @@ The last phase of the project aims to understand the range of tone and sentiment
 
 ![how the package fits together](docs/architecture.png)
 
-ADD HERE
-
 ## Getting set up
 
 Clone the repo and make the conda environment and activate it.
@@ -39,9 +37,9 @@ The environment file also installs our package in editable mode which is what ma
 
 ## Getting the data
 
-None of the data lives in this repo so you'll need to grab it one of two ways.
+None of the data lives in this repo so users will need to grab it one of two ways:
 
-### The quick way
+### 1. The quick way
 
 Without rerunning a full extraction pipeline, users can use the dataset that has already been prepped for analysis as below:
 
@@ -49,7 +47,7 @@ Without rerunning a full extraction pipeline, users can use the dataset that has
 sentiment-analysis download
 ```
 
-### The full rebuild
+### 2. The full rebuild
 
 If you want to redo everything from scratch start by downloading the raw archive. 3DLNews2 comes from Ariyarathne and Nwala at William & Mary and is shared through Globus. Grab 3DLNews2.zip which is around 7.8 GB and drop it into data/raw. Don't unzip it though because the pipeline reads files straight out of the zip.
 
@@ -84,15 +82,14 @@ Here's what you get in data/processed when it's done.
 
 There's also `climate-discourse fetch` which downloads a processed dataset from whatever Google Drive file is set as drive_file_id in config/extraction.yaml.
 
-After that comes the ClimateBERT filtering. ADD HERE
+The next step is using ClimateBERT's Climate Detector model to detect whether a given article in the dataset contains information related to climate change or not, regardless of the keywords present.
 
-```         
+``` bash
 preprocessing                       # Keep all rows, with label and probability columns
 preprocessing --only-climate        # Write only rows with probability >= 0.5
-preprocessing --device cpu          # Force CPU if mps gives trouble
 ```
 
-### 
+The output file produced will be `data/cleaned/climate_articles_full_cleaned.parquet`.
 
 ## Running the analyses
 
@@ -234,20 +231,24 @@ Here's what ends up in outputs/actors.
 
 ### Sentiment Analysis
 
-ADD HERE
+First, clean the text for sentiment analysis by using the following commands. Aggressive text clean involves removal of stopwords, punctuation, etc.
 
 ``` bash
 sentiment-analysis clean
 sentiment-analysis clean --aggressive    # If aggressive text cleaning preferred. Not recommended with BERT Sentiment Analysis method.
 ```
 
-ADD HERE
+In this project, sentiment analysis is conducted using two different tools:
+
+1\) VADER: Trained on Twitter data and built for usage with social media datasets, it is sensitive to intensity and polarity in texts. Outputs a score that reflects the proportion of the text that expresses a Positive, Negative and Neutral sentiment. These three numbers will add up to 1. The output also includes a Compound Score that is a “normalized, weighted composite scores” between -1 and 1 of the scores of each word in the text.
+
+2\) ClimateBert Sentiment Analysis: A fine-tuned BERT model adapted for climate-related paragraphs in corporate disclosures, this model might be better suited to the often neutral-toned and information-heavy texts of news articles. Outputs a label for each text – Risk, Opportunity, and Neutral – and a confidence score for each.
 
 ``` bash
 sentiment-analysis analysis
 ```
 
-ADD HERE
+Visualizations for the sentiment analysis of the provided text involves analytics perspectives on the relationship between sentiments and time, sentiments and geography, and sentiments and volume of texts.
 
 ``` bash
 sentiment-analysis viz                            # Visuals for both models
@@ -260,10 +261,8 @@ The outputs of the sentiment analysis package are:
 
 | file | what's in it |
 |------------------------------------|------------------------------------|
-| actors_by_era.csv and actors_by_year.csv | share of articles mentioning each kind of actor plus mentions per 1000 words |
-| politicization_by_era.csv and politicization_by_year.csv | partisan and scientist shares and the ratio between them |
-| article_actor_counts.csv | mention counts for every single article |
-| figures | an era heatmap and yearly trends and partisan vs scientist mentions |
+| climate_articles_full_cleaned_2.parquet | cleaned and sentiment analyzed data |
+| results/figures | folder containing output visuals |
 
 ## What's where
 
@@ -297,7 +296,7 @@ The keyword baseline counts words and phrases but doesn't look at the context th
 
 ## AI use
 
-Used Claude to help design and write the extraction pipeline,NMF and actor analysis.
+Used Claude to help design and write the extraction pipeline,NMF and actor analysis, and debugging and streamlining of sentiment analysis pipeline.
 
 Used ChatGPT to assist with the development and implementation of the Keyword frequency baseline and LDA topic modeling pipeline, including debugging and testing.
 
