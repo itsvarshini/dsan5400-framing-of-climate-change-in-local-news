@@ -7,7 +7,7 @@ Team Members: Naufal Alavi, Bader Alhodithi, Varshini Chellapilla
 
 We wanted to see how US local news has talked about climate related stuff from 1995 to 2024. This package pulls climate related articles out of 3DLNews2 which is a huge dataset of local news and it compares five eras of coverage from 1995 to 2008, 2009 to 2014, 2015 to 2018, 2019 to 2021 and 2022 to 2024. Each era lines up with big moments in the climate conversation like Kyoto and Copenhagen and Paris and the 2019 climate strikes and the Inflation Reduction Act.
 
-On top of that dataset we run a few different analyses. NMF topic modeling finds the main themes in the coverage and tracks how much space each one gets in each era. The actor analysis looks at who shows up in the articles and how that changes over time. That means scientists and local government and partisan politicians and activists and businesses and residents. ADD HERE (baseline keyword frequency and LDA and sentiment analysis in a sentence or two each)
+On top of that dataset we run a few different analyses. NMF topic modeling finds the main themes in the coverage and tracks how much space each one gets in each era. The actor analysis looks at who shows up in the articles and how that changes over time. That means scientists and local government and partisan politicians and activists and businesses and residents. The keyword frequency baseline looks at how the use of specific climate related words and phrases changes over time, including terminology, urgency, conflict and climate action. LDA topic modeling discovers underlying themes without predefined categories and tracks how prominent each theme is across the five eras. ADD HERE (sentiment analysis) 
 
 Everything runs from the command line and every setting lives in a YAML file in the config folder. So you should be able to get the exact same results we did.
 
@@ -81,15 +81,75 @@ Run these from the top of the repo once the filtered dataset is sitting in data/
 
 ### Baseline keyword frequency
 
-ADD HERE
+```bash
+baseline --input data/cleaned/climate_articles_climatebert.parquet
+```
+
+The keyword frequency baseline gives us a simple and interpretable starting point for analyzing how climate coverage has changed over time. Unlike the topic modeling methods, it uses predefined groups of keywords and phrases to measure changes in specific aspects of climate discourse.
+
+There are two main measures that we use. The first is mentions per 1000 words, which is the total number of keyword mentions divided by the total number of words and multiplied by 1000. This allows us to compare eras without being affected as much by differences in the number or length of articles. The second is article prevalence, which is the percentage of articles that mention a particular keyword or at least one keyword from a category.
+
+| category | some of the words and phrases we look for |
+|---|---|
+| terminology | climate change, global warming, climate crisis |
+| intensity | urgent, immediate, catastrophic, unprecedented |
+| conflict | debate, controversy, disagreement, opposition |
+| impact | damage, flooding, drought, extreme weather |
+| action | mitigation, adaptation, regulation, climate action |
+| science | scientific evidence, researchers, scientists |
+| ambiguity | uncertainty, doubt, skepticism |
+| short_term | immediate, today, short term, near future |
+| local | local community, residents, local government |
+
+All the keywords are in `config/baseline.yaml`. They are matched as whole words or phrases regardless of capitalization. The analysis is done at both the individual keyword and category level, and the results are grouped by year and era.
+
+The default category for the individual keyword plots is terminology. If you want to generate plots for another category, such as intensity, run:
+
+```bash
+baseline --input data/cleaned/climate_articles_climatebert.parquet --category intensity
+```
+
+Here's what ends up in `outputs/baseline`.
+
+| file | what's in it |
+|---|---|
+| article_keyword_counts.csv | keyword counts and normalized frequencies for every article |
+| keyword_by_era.csv and keyword_by_year.csv | frequency and article prevalence for individual keywords |
+| category_by_era.csv and category_by_year.csv | frequency and article prevalence for keyword categories |
+| figures | keyword trends, bar charts and category heatmaps |
+
+The baseline serves as a reference for the topic modeling methods. While it captures changes in predefined vocabulary, LDA and NMF allow us to explore broader themes that may not have been included in our keyword dictionary.
 
 ### LDA
 
 ```bash
-lda
+lda --input data/cleaned/climate_articles_climatebert.parquet
 ```
 
-LDA uses word counts to estimate topic-word distributions and article-topic mixtures. Settings and manually assigned labels for the final eight-topic run are in `config/lda.yaml`. Topic coherence is evaluated using held-out NPMI. The pipeline exports CSV tables and figures to `outputs/lda`, including `figures/lda_topics_overview.png`, which shows the six highest-ranked terms for each topic as in the presentation.
+Latent Dirichlet Allocation (LDA) is an unsupervised probabilistic topic modeling method that assumes each article is a mixture of different topics and each topic is a probability distribution over words. Rather than assigning each article to a single topic, LDA gives each article a set of topic weights that add up to 1.
+
+Unlike the keyword baseline, LDA discovers underlying themes directly from the data without predefined keyword categories. We then manually interpret and label the topics based on their highest ranked words.
+
+LDA uses the shared preprocessing described in the NMF section below. We use CountVectorizer to represent articles using raw word counts, as opposed to the TF IDF weights used by NMF. The vocabulary is built from the training articles only, and the articles are split into an 80/20 training and held out set by era using seed 5400.
+
+The LDA settings are in config/lda.yaml. We use 8 topics with 12 top words each, batch learning and a maximum of 25 iterations. The manually assigned topic labels are also stored in the configuration file.
+
+We evaluate topic coherence using held out Normalized Pointwise Mutual Information (NPMI), which measures how often the top words of a topic occur together relative to how often we would expect them to occur together by chance. Higher scores generally indicate more coherent topics.
+
+To examine changes over time, we calculate the average topic weight across articles for each year and era. This allows us to compare the relative prominence of different themes across the five eras.
+
+Here's what ends up in outputs/lda.
+
+| file | what's in it |
+|---|---|
+| topic_summary.csv | top words, topic labels and coherence scores |
+| topic_prevalence_by_era.csv and topic_prevalence_by_year.csv | average topic weights for each era and year |
+| topic_examples.csv | representative articles for each topic in each era |
+| article_topic_weights.csv | every modeled article's topic distribution |
+| modeling_coverage.csv | number of modeled and excluded articles across eras |
+| figures | heatmaps by era and year, trend lines, coherence chart and topic overview |
+
+The topic overview used in our presentation shows the six highest ranked terms for each topic alongside our manually assigned labels. This is automatically generated as figures/lda_topics_overview.png when running the LDA pipeline.
 
 To reproduce the overview from saved results without training again:
 
@@ -97,7 +157,7 @@ To reproduce the overview from saved results without training again:
 lda --from-summary outputs/lda/topic_summary.csv
 ```
 
-The overview reads ranked terms directly from the CSV and uses the configured topic labels. Recheck those labels if the corpus or model settings change.
+The overview reads ranked terms directly from the CSV and uses the configured topic labels. These labels should be reviewed if the corpus or model settings change.
 
 ### NMF
 
@@ -167,7 +227,7 @@ src/
   preprocessing/            ADD HERE
   topic_modeling/           shared preprocessing plus LDA and NMF
   actors/                   actor analysis
-  baseline/                 ADD HERE
+  baseline/                 keyword frequency and prevalence analysis
   sentiment_analysis/       ADD HERE
 tests/                      pytest tests
 ```
@@ -183,11 +243,15 @@ Every function and method and class has a docstring. The commands log what they'
 
 ## Things to keep in mind
 
-The dataset is really climate related coverage like weather and energy and disasters. It's not just articles about climate change itself so that's how we frame the results. Online local news before about 2006 is pretty thin so the 1995 to 2008 era is mostly 2006 to 2008 in practice. The actor analysis also counts mentions and not who actually gets quoted. ADD HERE
+The dataset is really climate related coverage like weather and energy and disasters. It's not just articles about climate change itself so that's how we frame the results. Online local news before about 2006 is pretty thin so the 1995 to 2008 era is mostly 2006 to 2008 in practice. The actor analysis also counts mentions and not who actually gets quoted.
+
+The keyword baseline counts words and phrases but doesn't look at the context they're used in. Some keywords also overlap or belong to more than one category. LDA and NMF find topics based on which words tend to appear together but not every topic necessarily represents a meaningful theme. For example, some of our LDA topics picked up general language and leftover webpage content. The topic weights are also relative so a topic losing weight over time doesn't necessarily mean there's less coverage of it.
 
 ## AI use
 
-Used Claude to help design and write the extraction pipeline,NMF and actor analysis. ADD HERE
+Used Claude to help design and write the extraction pipeline,NMF and actor analysis. 
+
+Used ChatGPT to assist with the development and implementation of the Keyword frequency baseline and LDA topic modeling pipeline, including debugging and testing.
 
 ## References
 
@@ -199,5 +263,6 @@ Anderson, A. (2017). Source influence on journalistic decisions and news coverag
 
 Gärtner, L. (2023). *Who builds the media agenda? Actors' influence over German newspaper coverage of climate change* [Doctoral dissertation, Universität Mannheim].
 
+Blei, David, et al. “Latent Dirichlet Allocation.” Journal of Machine Learning Research, vol. 3, no. 993–1022, 2003, pp. 993–1022, www.jmlr.org/papers/volume3/blei03a/blei03a.pdf. Accessed 6 Dec. 2026.
 ADD HERE
 
