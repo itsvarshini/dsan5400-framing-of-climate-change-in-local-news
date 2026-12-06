@@ -271,11 +271,11 @@ config/                     settings for every command
 docs/                       the architecture diagram and methods notes
 src/
   climate_discourse/        extraction and data download
-  preprocessing/            ADD HERE
+  preprocessing/            climateBERT detection
   topic_modeling/           shared preprocessing plus LDA and NMF
   actors/                   actor analysis
   baseline/                 keyword frequency and prevalence analysis
-  sentiment_analysis/       ADD HERE
+  sentiment_analysis/       sentiment analysis via VADER and climateBERT-sentiment-analysis 
 tests/                      pytest tests
 ```
 
@@ -310,4 +310,4 @@ Anderson, A. (2017). Source influence on journalistic decisions and news coverag
 
 Gärtner, L. (2023). *Who builds the media agenda? Actors' influence over German newspaper coverage of climate change* \[Doctoral dissertation, Universität Mannheim\].
 
-Blei, David, et al. “Latent Dirichlet Allocation.” Journal of Machine Learning Research, vol. 3, no. 993–1022, 2003, pp. 993–1022, www.jmlr.org/papers/volume3/blei03a/blei03a.pdf. Accessed 6 Dec. 2026. ADD HERE
+Blei, David, et al. “Latent Dirichlet Allocation.” Journal of Machine Learning Research, vol. 3, no. 993–1022, 2003, pp. 993–1022, www.jmlr.org/papers/volume3/blei03a/blei03a.pdf. Accessed 6 Dec. 2026. 
