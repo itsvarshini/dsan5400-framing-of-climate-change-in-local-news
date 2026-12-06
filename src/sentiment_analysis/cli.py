@@ -4,6 +4,8 @@
 import argparse
 import logging
 from pathlib import Path
+import gdown
+import re
 
 from sentiment_analysis.analysis import (
     SENTIMENT_LABEL_COL,
@@ -20,6 +22,9 @@ from sentiment_analysis.cleaning import clean_dataframe, to_dataframe, write_out
 # ---------------- Configuration Defaults ------------------
 logger = logging.getLogger(__name__)
 DEFAULT_INPUT_PATH = Path("data/cleaned/climate_articles_full_cleaned.parquet")
+GDRIVE_URL_PATTERN = re.compile(r"^https?://(drive|docs)\.google\.com/\S+$")
+GDRIVE_ID_PATTERN = re.compile(r"/d/([A-Za-z0-9_-]+)|[?&]id=([A-Za-z0-9_-]+)")
+DEFAULT_GDRIVE_URL = "https://drive.google.com/file/d/1oYIHXJxaV4Mz8g8Rr4H7eQkneavO5lWd/view"
 DEFAULT_CLEANED_PATH = Path("data/cleaned/climate_articles_full_cleaned_2.parquet")
 DEFAULT_ANALYSIS_OUTPUT_PATH = Path("data/analyzed/climate_articles_sentiment_analysis.parquet")
 DEFAULT_FIGURES_DIR = Path("data/results/figures")
@@ -28,6 +33,50 @@ MODEL_CHOICES = {"bert": ["ClimateBERT"], "vader": ["VADER"], "both": ["ClimateB
 
 
 # ----------------- Subcommand Functions ------------------
+def fetch_from_gdrive(url: str, output: Path) -> Path:
+    if not GDRIVE_URL_PATTERN.match(url):
+        raise ValueError(f"Not a valid Google Drive URL: {url}")
+
+    match = GDRIVE_ID_PATTERN.search(url)
+    if not match:
+        raise ValueError(f"Could not find a file ID in: {url}")
+    file_id = match.group(1) or match.group(2)
+
+    output.parent.mkdir(parents = True, exist_ok = True)
+    result = gdown.download(f"https://drive.google.com/uc?id={file_id}", str(output), quiet = False)
+
+    if result is None or not output.exists():
+        raise RuntimeError("Download failed. Check that the file is shared as 'Anyone with the link'.")
+
+    return output
+
+
+def ensure_input(path: Path, gdrive_url: str | None, hint: str) -> None:
+    """Use the local file if present; otherwise try Google Drive; otherwise exit."""
+    if path.exists():
+        return
+
+    if gdrive_url:
+        logger.info("%s not found locally, downloading from Google Drive...", path)
+        try:
+            fetch_from_gdrive(gdrive_url, path)
+        except (ValueError, RuntimeError) as err:
+            raise SystemExit(str(err))
+        return
+
+    raise SystemExit(f"Input file not found: {path}\n{hint}")
+
+
+def download_from_gdrive(args: argparse.Namespace) -> None:
+    """Standalone subcommand: download preprocessed data from a public Google Drive file."""
+    try:
+        path = fetch_from_gdrive(args.url, args.output)
+    except (ValueError, RuntimeError) as err:
+        raise SystemExit(str(err))
+
+    logger.info("Wrote %s", path)
+
+
 def run_text_cleaning(args: argparse.Namespace) -> None:
     """Load the climate-detected dataset and clean its article body text column.
 
@@ -35,8 +84,7 @@ def run_text_cleaning(args: argparse.Namespace) -> None:
         args: CLI arguments via ArgumentParser
     """
 
-    if not args.input.exists():
-        raise SystemExit(f"Input file not found: {args.input}\nRun extraction and the preprocessing (climate detection) step first.")
+    ensure_input(args.input, args.gdrive_url, "Run extraction and the preprocessing (climate detection) step first, or pass --gdrive-url.")
 
     df = to_dataframe(args.input)
 
@@ -135,9 +183,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog = "sentiment-analysis", description = "Clean extracted data and conduct sentiment analysis.")
     sub = parser.add_subparsers(dest = "command", required = True)
 
+    # Download
+    dl = sub.add_parser("download", help = "Download preprocessed data from Google Drive")
+    dl.add_argument("--url", default = DEFAULT_GDRIVE_URL, help = "Public Google Drive share link")
+    dl.add_argument("--output", type = Path, default = DEFAULT_INPUT_PATH, help = "Where to save the file")
+    dl.set_defaults(func = download_from_gdrive)
+
     # Cleaning
     clean = sub.add_parser("clean", help = "Clean article text for sentiment analysis")
     clean.add_argument("--input", type = Path, default = DEFAULT_INPUT_PATH, help = "Input Parquet file")
+    clean.add_argument("--gdrive-url", default = DEFAULT_GDRIVE_URL, help = "(Optional) Google Drive link to download --input from if it isn't found locally")
     clean.add_argument("--output", type = Path, default = DEFAULT_CLEANED_PATH, help = "Output Parquet file")
     clean.add_argument("--text-col", default = "text", help = "Column to clean")
     clean.add_argument("--aggr", action = "store_true", help = "(Optional) Also write aggressively cleaned text for visualization and modeling. Do NOT use it for sentiment analysis")

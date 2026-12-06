@@ -2,26 +2,33 @@
 
 Team Members: Naufal Alavi, Bader Alhodithi, Varshini Chellapilla
 
-
 ## What this is about
 
-We wanted to see how US local news has talked about climate related stuff from 1995 to 2024. This package pulls climate related articles out of 3DLNews2 which is a huge dataset of local news and it compares five eras of coverage from 1995 to 2008, 2009 to 2014, 2015 to 2018, 2019 to 2021 and 2022 to 2024. Each era lines up with big moments in the climate conversation like Kyoto and Copenhagen and Paris and the 2019 climate strikes and the Inflation Reduction Act.
+The goal of this project was to understand and analyze the ways in which local news media in the U.S. writes about climate change and its related topics from 1995 to 2024.
 
-On top of that dataset we run a few different analyses. NMF topic modeling finds the main themes in the coverage and tracks how much space each one gets in each era. The actor analysis looks at who shows up in the articles and how that changes over time. That means scientists and local government and partisan politicians and activists and businesses and residents. The keyword frequency baseline looks at how the use of specific climate related words and phrases changes over time, including terminology, urgency, conflict and climate action. LDA topic modeling discovers underlying themes without predefined categories and tracks how prominent each theme is across the five eras. ADD HERE (sentiment analysis) 
+The built package extracts climate-change-related articles out of 3DLNews2 (a large, external dataset of local news articles ranging over the aforementioned 30-year period) and compares five eras of coverage defined by historical events and actions that influenced the conversation regarding and actions taken in the climate-change sphere -- 1) Early (1995 to 2008), 2) Copenhagen (2009 to 2014), 3) Paris Agreement (2015 to 2018), 4) Climate Strikes (2019 to 2021), and 5) Inflation Reduction Act (2022 to 2024).
 
-Everything runs from the command line and every setting lives in a YAML file in the config folder. So you should be able to get the exact same results we did.
+**Note:** Everything runs from the command line and every setting lives in a YAML file in the config folder. So you should be able to get the exact same results we did.
+
+### Topic Modeling
+
+The project uses topic modeling methods like LDA and NMF to find the main themes in the coverage and tracks how much space each one gets in each era. The actor analysis looks at who shows up in the articles and how that changes over time. That means scientists and local government and partisan politicians and activists and businesses and residents. The keyword frequency baseline looks at how the use of specific climate related words and phrases changes over time, including terminology, urgency, conflict and climate action. LDA topic modeling discovers underlying themes without predefined categories and tracks how prominent each theme is across the five eras.
+
+### Sentiment Analysis
+
+The last phase of the project aims to understand the range of tone and sentiment expressed in these news articles. Two libraries were used in this process: One to find positive, neutral, and negative tones in the articles and the other, better tailored to climate-change related texts, to identify if the material talked about identifies risks, opportunities, or simply facts.
 
 ## How the pieces fit together
 
 ![how the package fits together](docs/architecture.png)
 
-ADD HERE 
+ADD HERE
 
 ## Getting set up
 
 Clone the repo and make the conda environment and activate it.
 
-```bash
+``` bash
 git clone https://github.com/itsvarshini/dsan5400-framing-of-climate-change-in-local-news.git
 cd dsan5400-framing-of-climate-change-in-local-news
 conda env create -f environment.yml
@@ -38,20 +45,26 @@ None of the data lives in this repo so you'll need to grab it one of two ways.
 
 ADD HERE (link to the filtered ClimateBERT dataset and how to get it into data/cleaned/climate_articles_climatebert.parquet)
 
+```         
+preprocessing                       # Keep all rows, with label and probability columns
+preprocessing --only-climate        # Write only rows with probability >= 0.5
+preprocessing --device cpu          # Force CPU if mps gives trouble
+```
+
 ### The full rebuild
 
 If you want to redo everything from scratch start by downloading the raw archive. 3DLNews2 comes from Ariyarathne and Nwala at William & Mary and is shared through Globus. Grab 3DLNews2.zip which is around 7.8 GB and drop it into data/raw. Don't unzip it though because the pipeline reads files straight out of the zip.
 
 Then run the extraction.
 
-```bash
+``` bash
 climate-discourse extract
 ```
 
 This goes through the archive one state and year at a time so it doesn't eat all your memory. On a normal laptop it takes somewhere between 12 and 30 minutes. It only reads the preprocessed newspaper files and an article has to get through every one of these checks to make it into the dataset.
 
 | check | what it looks for |
-|---|---|
+|------------------------------------|------------------------------------|
 | did it download | response code has to be 200 |
 | is it news | drops pages flagged as not news |
 | date | the year has to match the file's year and if there's no date the article keeps the file's year and gets flagged as date_imputed |
@@ -64,7 +77,7 @@ The keywords and eras and thresholds and random seed are all in config/extractio
 Here's what you get in data/processed when it's done.
 
 | file | what's in it |
-|---|---|
+|------------------------------------|------------------------------------|
 | climate_articles_full.parquet | every article that made it through |
 | climate_articles.parquet | the same articles sampled down to the cap for each era |
 | era_summary.csv | how many articles each era has and how many had imputed dates |
@@ -81,7 +94,7 @@ Run these from the top of the repo once the filtered dataset is sitting in data/
 
 ### Baseline keyword frequency
 
-```bash
+``` bash
 baseline --input data/cleaned/climate_articles_climatebert.parquet
 ```
 
@@ -89,30 +102,30 @@ The keyword frequency baseline gives us a simple and interpretable starting poin
 
 There are two main measures that we use. The first is mentions per 1000 words, which is the total number of keyword mentions divided by the total number of words and multiplied by 1000. This allows us to compare eras without being affected as much by differences in the number or length of articles. The second is article prevalence, which is the percentage of articles that mention a particular keyword or at least one keyword from a category.
 
-| category | some of the words and phrases we look for |
-|---|---|
-| terminology | climate change, global warming, climate crisis |
-| intensity | urgent, immediate, catastrophic, unprecedented |
-| conflict | debate, controversy, disagreement, opposition |
-| impact | damage, flooding, drought, extreme weather |
-| action | mitigation, adaptation, regulation, climate action |
-| science | scientific evidence, researchers, scientists |
-| ambiguity | uncertainty, doubt, skepticism |
-| short_term | immediate, today, short term, near future |
-| local | local community, residents, local government |
+| category    | some of the words and phrases we look for          |
+|-------------|----------------------------------------------------|
+| terminology | climate change, global warming, climate crisis     |
+| intensity   | urgent, immediate, catastrophic, unprecedented     |
+| conflict    | debate, controversy, disagreement, opposition      |
+| impact      | damage, flooding, drought, extreme weather         |
+| action      | mitigation, adaptation, regulation, climate action |
+| science     | scientific evidence, researchers, scientists       |
+| ambiguity   | uncertainty, doubt, skepticism                     |
+| short_term  | immediate, today, short term, near future          |
+| local       | local community, residents, local government       |
 
 All the keywords are in `config/baseline.yaml`. They are matched as whole words or phrases regardless of capitalization. The analysis is done at both the individual keyword and category level, and the results are grouped by year and era.
 
 The default category for the individual keyword plots is terminology. If you want to generate plots for another category, such as intensity, run:
 
-```bash
+``` bash
 baseline --input data/cleaned/climate_articles_climatebert.parquet --category intensity
 ```
 
 Here's what ends up in `outputs/baseline`.
 
 | file | what's in it |
-|---|---|
+|------------------------------------|------------------------------------|
 | article_keyword_counts.csv | keyword counts and normalized frequencies for every article |
 | keyword_by_era.csv and keyword_by_year.csv | frequency and article prevalence for individual keywords |
 | category_by_era.csv and category_by_year.csv | frequency and article prevalence for keyword categories |
@@ -122,7 +135,7 @@ The baseline serves as a reference for the topic modeling methods. While it capt
 
 ### LDA
 
-```bash
+``` bash
 lda --input data/cleaned/climate_articles_climatebert.parquet
 ```
 
@@ -141,7 +154,7 @@ To examine changes over time, we calculate the average topic weight across artic
 Here's what ends up in outputs/lda.
 
 | file | what's in it |
-|---|---|
+|------------------------------------|------------------------------------|
 | topic_summary.csv | top words, topic labels and coherence scores |
 | topic_prevalence_by_era.csv and topic_prevalence_by_year.csv | average topic weights for each era and year |
 | topic_examples.csv | representative articles for each topic in each era |
@@ -153,7 +166,7 @@ The topic overview used in our presentation shows the six highest ranked terms f
 
 To reproduce the overview from saved results without training again:
 
-```bash
+``` bash
 lda --from-summary outputs/lda/topic_summary.csv
 ```
 
@@ -161,7 +174,7 @@ The overview reads ranked terms directly from the CSV and uses the configured to
 
 ### NMF
 
-```bash
+``` bash
 nmf
 ```
 
@@ -176,7 +189,7 @@ The NMF settings are in config/nmf.yaml. We use 8 topics with 12 top words each 
 Here's what ends up in outputs/nmf.
 
 | file | what's in it |
-|---|---|
+|------------------------------------|------------------------------------|
 | topic_summary.csv | top words and coherence score for each topic |
 | topic_prevalence_by_era.csv and topic_prevalence_by_year.csv | how much of the coverage each topic gets per era and per year |
 | topic_examples.csv | the most typical article for each topic in each era |
@@ -185,41 +198,70 @@ Here's what ends up in outputs/nmf.
 
 ### Actors
 
-```bash
+``` bash
 actors
 ```
 
 This counts how often eight kinds of actors get mentioned in every article. For each era and year it gives you the share of articles that mention each kind plus mentions per 1000 words. It also does the politicization measure from Chinn and Hart and Soroka (2020). That one compares how many articles mention Republicans or Democrats to how many mention scientists.
 
-| who | some of the words we look for |
-|---|---|
-| scientists | scientists, researchers, NOAA, IPCC |
-| government | mayor, city council, EPA, FEMA |
-| partisan | Republicans, Democrats, GOP |
-| activists | activists, Sierra Club, Sunrise Movement |
-| business | company, utility, CEO, Duke Energy |
-| residents | residents, homeowners, farmers |
-| forecasters | National Weather Service, meteorologists |
-| international | United Nations, World Bank |
+| who           | some of the words we look for            |
+|---------------|------------------------------------------|
+| scientists    | scientists, researchers, NOAA, IPCC      |
+| government    | mayor, city council, EPA, FEMA           |
+| partisan      | Republicans, Democrats, GOP              |
+| activists     | activists, Sierra Club, Sunrise Movement |
+| business      | company, utility, CEO, Duke Energy       |
+| residents     | residents, homeowners, farmers           |
+| forecasters   | National Weather Service, meteorologists |
+| international | United Nations, World Bank               |
 
 All 140 terms are in config/actors.yaml. They match as whole words or phrases no matter the capitalization. Longer phrases get matched first so climate scientists only counts once. Where the categories come from and which words we left out on purpose and the limits of the approach are all written up in [docs/actor_lexicon.md](docs/actor_lexicon.md).
 
 Here's what ends up in outputs/actors.
 
 | file | what's in it |
-|---|---|
+|------------------------------------|------------------------------------|
 | actors_by_era.csv and actors_by_year.csv | share of articles mentioning each kind of actor plus mentions per 1000 words |
 | politicization_by_era.csv and politicization_by_year.csv | partisan and scientist shares and the ratio between them |
 | article_actor_counts.csv | mention counts for every single article |
 | figures | an era heatmap and yearly trends and partisan vs scientist mentions |
 
-### Sentiment
+### Sentiment Analysis
 
 ADD HERE
 
+``` bash
+sentiment-analysis clean
+sentiment-analysis clean --aggressive    # If aggressive text cleaning preferred. Not recommended with BERT Sentiment Analysis method.
+```
+
+ADD HERE
+
+``` bash
+sentiment-analysis analysis
+```
+
+ADD HERE
+
+``` bash
+sentiment-analysis viz                            # Visuals for both models
+sentiment-analysis viz --model vader              # Visuals for only one model (select "vader" or "bert")
+sentiment-analysis viz --maps                     # Visuals should include interactive Plotly maps
+sentiment-analysis viz --output-dir figures/      # Write visuals output directly to your chosen output directory (ex: "figures/")
+```
+
+The outputs of the sentiment analysis package are:
+
+| file | what's in it |
+|------------------------------------|------------------------------------|
+| actors_by_era.csv and actors_by_year.csv | share of articles mentioning each kind of actor plus mentions per 1000 words |
+| politicization_by_era.csv and politicization_by_year.csv | partisan and scientist shares and the ratio between them |
+| article_actor_counts.csv | mention counts for every single article |
+| figures | an era heatmap and yearly trends and partisan vs scientist mentions |
+
 ## What's where
 
-```
+```         
 config/                     settings for every command
 docs/                       the architecture diagram and methods notes
 src/
@@ -234,7 +276,7 @@ tests/                      pytest tests
 
 ## Tests and linting
 
-```bash
+``` bash
 pytest
 ruff check .
 ```
@@ -249,7 +291,7 @@ The keyword baseline counts words and phrases but doesn't look at the context th
 
 ## AI use
 
-Used Claude to help design and write the extraction pipeline,NMF and actor analysis. 
+Used Claude to help design and write the extraction pipeline,NMF and actor analysis.
 
 Used ChatGPT to assist with the development and implementation of the Keyword frequency baseline and LDA topic modeling pipeline, including debugging and testing.
 
@@ -261,8 +303,6 @@ Chinn, S., Hart, P. S., & Soroka, S. (2020). Politicization and polarization in 
 
 Anderson, A. (2017). Source influence on journalistic decisions and news coverage of climate change. *Oxford Research Encyclopedia of Climate Science*.
 
-Gärtner, L. (2023). *Who builds the media agenda? Actors' influence over German newspaper coverage of climate change* [Doctoral dissertation, Universität Mannheim].
+Gärtner, L. (2023). *Who builds the media agenda? Actors' influence over German newspaper coverage of climate change* \[Doctoral dissertation, Universität Mannheim\].
 
-Blei, David, et al. “Latent Dirichlet Allocation.” Journal of Machine Learning Research, vol. 3, no. 993–1022, 2003, pp. 993–1022, www.jmlr.org/papers/volume3/blei03a/blei03a.pdf. Accessed 6 Dec. 2026.
-ADD HERE
-
+Blei, David, et al. “Latent Dirichlet Allocation.” Journal of Machine Learning Research, vol. 3, no. 993–1022, 2003, pp. 993–1022, www.jmlr.org/papers/volume3/blei03a/blei03a.pdf. Accessed 6 Dec. 2026. ADD HERE
