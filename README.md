@@ -43,12 +43,10 @@ None of the data lives in this repo so you'll need to grab it one of two ways.
 
 ### The quick way
 
-ADD HERE (link to the filtered ClimateBERT dataset and how to get it into data/cleaned/climate_articles_climatebert.parquet)
+Without rerunning a full extraction pipeline, users can use the dataset that has already been prepped for analysis as below:
 
-```         
-preprocessing                       # Keep all rows, with label and probability columns
-preprocessing --only-climate        # Write only rows with probability >= 0.5
-preprocessing --device cpu          # Force CPU if mps gives trouble
+``` bash
+sentiment-analysis download
 ```
 
 ### The full rebuild
@@ -87,6 +85,14 @@ Here's what you get in data/processed when it's done.
 There's also `climate-discourse fetch` which downloads a processed dataset from whatever Google Drive file is set as drive_file_id in config/extraction.yaml.
 
 After that comes the ClimateBERT filtering. ADD HERE
+
+```         
+preprocessing                       # Keep all rows, with label and probability columns
+preprocessing --only-climate        # Write only rows with probability >= 0.5
+preprocessing --device cpu          # Force CPU if mps gives trouble
+```
+
+### 
 
 ## Running the analyses
 
