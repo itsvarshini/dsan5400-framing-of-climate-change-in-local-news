@@ -85,7 +85,19 @@ ADD HERE
 
 ### LDA
 
-ADD HERE
+```bash
+lda
+```
+
+LDA uses word counts to estimate topic-word distributions and article-topic mixtures. Settings and manually assigned labels for the final eight-topic run are in `config/lda.yaml`. Topic coherence is evaluated using held-out NPMI. The pipeline exports CSV tables and figures to `outputs/lda`, including `figures/lda_topics_overview.png`, which shows the six highest-ranked terms for each topic as in the presentation.
+
+To reproduce the overview from saved results without training again:
+
+```bash
+lda --from-summary outputs/lda/topic_summary.csv
+```
+
+The overview reads ranked terms directly from the CSV and uses the configured topic labels. Recheck those labels if the corpus or model settings change.
 
 ### NMF
 

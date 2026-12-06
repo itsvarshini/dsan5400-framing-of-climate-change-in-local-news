@@ -39,7 +39,7 @@ def test_cli_exports(sample):
     from pathlib import Path
     out = Path(config["output"])
     assert len(list(out.glob("*.csv"))) == 6
-    assert len(list((out / "figures").glob("*.png"))) == 5
+    assert len(list((out / "figures").glob("*.png"))) == 6
     assert results["topic_summary"].loc[0, "label"] == "Example label"
     weights = results["article_topic_weights"][["Topic 1", "Topic 2"]]
     assert np.allclose(weights.sum(axis=1), 1)
@@ -69,3 +69,15 @@ def test_cli_relevance_guard(sample):
     with pytest.raises(SystemExit) as exc:
         cli.main(["--config", str(path), "--no-plots"])
     assert exc.value.code == 1
+
+
+def test_cli_from_summary(sample, tmp_path, monkeypatch):
+    _, _, config_path = sample
+    summary = tmp_path / "topic_summary.csv"
+    pd.DataFrame({"topic": ["Topic 1"], "top_terms": ["solar, wind"]}).to_csv(summary, index=False)
+    def fail(*args):
+        pytest.fail("Summary-only mode must not load articles")
+    monkeypatch.setattr(cli, "load_articles", fail)
+    out = tmp_path / "overview"
+    cli.main(["--config", str(config_path), "--from-summary", str(summary), "--output", str(out)])
+    assert (out / "figures" / "lda_topics_overview.png").is_file()

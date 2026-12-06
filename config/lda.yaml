@@ -14,4 +14,13 @@ vectorizer:
   max_features: 15000
   ngram_range: [1, 2]
 remove_climate_labels: true
-topic_labels: {}
+#Manual labels for the final eight-topic run; recheck if model settings change.
+topic_labels:
+  Topic 1: Water and ecosystems
+  Topic 2: Energy and local projects
+  Topic 3: Storms and severe weather
+  Topic 4: General language
+  Topic 5: Local flooding
+  Topic 6: Webpage boilerplate
+  Topic 7: Schools and community
+  Topic 8: Pollution and health

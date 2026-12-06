@@ -18,6 +18,7 @@ def build_parser():
     parser.add_argument("--input", type=Path, help="Override configured Parquet path")
     parser.add_argument("--output", type=Path, help="Override configured output path")
     parser.add_argument("--no-plots", action="store_true", help="Only export CSV tables")
+    parser.add_argument("--from-summary", type=Path, help="Regenerate the topic overview from an existing topic_summary.csv")
     return parser
 
 
@@ -56,7 +57,22 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        run_lda(args)
+        if args.from_summary is not None:
+            import matplotlib
+            matplotlib.use("Agg")
+            import pandas as pd
+            from .visualization import plot_topic_overview
+            config = load_config(args.config)
+            summary = pd.read_csv(args.from_summary)
+            labels = config.get("topic_labels") or {}
+            if "label" not in summary:
+                summary["label"] = summary["topic"]
+            summary["label"] = [labels.get(topic, label) for topic, label in
+                                zip(summary["topic"], summary["label"])]
+            output_dir = args.output if args.output is not None else Path(config["output"])
+            logger.info("Saved %s", plot_topic_overview(summary, output_dir / "figures"))
+        else:
+            run_lda(args)
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"LDA error: {exc}\n")
 

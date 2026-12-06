@@ -7,7 +7,7 @@ from scipy.sparse import csr_matrix
 
 from topic_modeling.analysis import run_analysis
 from topic_modeling.visualization import (
-    generate_visualizations, prevalence_matrix, plot_topic_coherence,
+    generate_visualizations, prevalence_matrix, plot_topic_coherence, plot_topic_overview,
 )
 
 
@@ -26,8 +26,8 @@ def results():
 
 def test_generate_visualizations(results, tmp_path):
     paths = generate_visualizations(results, tmp_path)
-    assert len(paths) == 5
-    assert len(set(paths)) == 5
+    assert len(paths) == 6
+    assert len(set(paths)) == 6
     assert all(p.read_bytes().startswith(b"\x89PNG\r\n\x1a\n") for p in paths)
 
 
@@ -54,3 +54,21 @@ def test_missing_coherence(results, tmp_path):
     summary = results["topic_summary"].copy()
     summary["heldout_npmi"] = [np.nan, -0.5]
     assert plot_topic_coherence(summary, tmp_path).exists()
+
+
+def test_topic_overview(results, tmp_path, monkeypatch):
+    from matplotlib.figure import Figure
+    original = Figure.savefig
+    def inspect(fig, *args, **kwargs):
+        texts = [t.get_text() for t in fig.texts]
+        assert "Topic 1  Energy" in texts
+        assert "solar, wind" in texts
+        assert "Topic 2" in texts
+        original(fig, *args, **kwargs)
+    monkeypatch.setattr(Figure, "savefig", inspect)
+    assert plot_topic_overview(results["topic_summary"], tmp_path).is_file()
+
+
+def test_nmf_visualizations_unchanged(results, tmp_path):
+    assert len(generate_visualizations(results, tmp_path, model_name="NMF")) == 5
+    assert not (tmp_path / "lda_topics_overview.png").exists()
