@@ -208,7 +208,7 @@ def plot_sentiment_map(dataset: pd.DataFrame, model_name: str = "ClimateBERT") -
     return figs
 
 
-def plot_trended_viz(dataset: pd.DataFrame, model_name : str = "ClimateBERT", interval: str = "Y") -> plt.Figure:
+def plot_trended_viz(dataset: pd.DataFrame, model_name : str = "ClimateBERT", interval: str = "Y", normalize: bool = True) -> plt.Figure:
     """Trended line charts of sentiment by publication date.
 
     ClimateBERT: three stacked line charts (risk, neutral, opportunity), each showing the
@@ -219,6 +219,7 @@ def plot_trended_viz(dataset: pd.DataFrame, model_name : str = "ClimateBERT", in
         dataset (pd.DataFrame): Scored dataset with a "publication_date" column
         model_name (str): "ClimateBERT" or "VADER"
         interval (str): Publication date grouping: "M" (month), "Q" (quarter), or "Y" (year)
+        normalize (bool): For ClimateBERT use only. Allows plotting of each label as a percent of that period's articles.
 
     Returns:
         Matplotlib figure.
@@ -241,27 +242,33 @@ def plot_trended_viz(dataset: pd.DataFrame, model_name : str = "ClimateBERT", in
     # Plot
     if model_name == "ClimateBERT":
         counts = (pd.crosstab(df["period"], df[SENTIMENT_LABEL_COL]).reindex(columns = BERT_LABELS, fill_value = 0))
-        counts = counts.reindex(_full_range(counts.index, interval), fill_value = 0)
-
+        counts = counts.reindex(_full_range(counts.index, interval), fill_value = 0)  # empty periods count as 0
+ 
+        if normalize:
+            values = counts.div(counts.sum(axis = 1).replace(0, np.nan), axis = 0) * 100
+        else:
+            values = counts
+ 
         fig, axes = plt.subplots(len(BERT_LABELS), 1, figsize = (10, 8), sharex = True, sharey = True)
-
+ 
         for ax, label in zip(axes, BERT_LABELS):
-            ax.plot(counts.index, counts[label], marker = "o", color = BERT_COLORS[label])
-            ax.set(ylabel = "Count of articles", title = f"ClimateBERT: {label}")
-
+            ax.plot(values.index, values[label], marker = "o", color = BERT_COLORS[label])
+            ax.set(ylabel = "Percent of articles" if normalize else "Count of articles", title = f"ClimateBERT: {label}")
+ 
         axes[-1].set_xlabel("Publication date")
-
+ 
     else:
         means = df.groupby("period")[[f"vader_{key}" for key in VADER_KEYS]].mean()
-        means = means.reindex(_full_range(means.index, interval))
-
+        means = means.reindex(_full_range(means.index, interval))  # periods with no articles show as gaps
+ 
         fig, ax = plt.subplots(figsize = (10, 6))
-
+ 
         for key in VADER_KEYS:
             ax.plot(means.index, means[f"vader_{key}"], marker = "o", color = VADER_COLORS[key], label = key)
-
+ 
         ax.axhline(0, color = "gray", linewidth = 0.8)
         ax.set(xlabel = "Publication date", ylabel = "Mean VADER score", title = "Mean VADER scores over time")
         ax.legend(title = "VADER score")
-
+ 
     return fig
+ 

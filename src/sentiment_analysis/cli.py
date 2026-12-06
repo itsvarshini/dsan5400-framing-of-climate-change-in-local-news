@@ -23,12 +23,7 @@ DEFAULT_INPUT_PATH = Path("data/cleaned/climate_articles_full_cleaned.parquet")
 DEFAULT_CLEANED_PATH = Path("data/cleaned/climate_articles_full_cleaned_2.parquet")
 DEFAULT_ANALYSIS_OUTPUT_PATH = Path("data/analyzed/climate_articles_sentiment_analysis.parquet")
 DEFAULT_FIGURES_DIR = Path("data/results/figures")
-
-# Columns each model's plots need (written by the analysis step)
-REQUIRED_COLS = {
-    "ClimateBERT": [SENTIMENT_LABEL_COL, SENTIMENT_SCORE_COL],
-    "VADER": [f"vader_{key}" for key in VADER_KEYS],
-}
+REQUIRED_COLS = {"ClimateBERT": [SENTIMENT_LABEL_COL, SENTIMENT_SCORE_COL], "VADER": [f"vader_{key}" for key in VADER_KEYS]}
 MODEL_CHOICES = {"bert": ["ClimateBERT"], "vader": ["VADER"], "both": ["ClimateBERT", "VADER"]}
 
 
